@@ -1,5 +1,9 @@
 # Plainform editor
 
+---
+Created by AI (Claude Sonnet 5.5) for having an editor and renderer for Plainform files
+---
+
 An editor, checker and live preview for **Plainform 1.0**, the YAML form file format. The format and its specification live in their own repository: **plainform** (https://github.com/semper-r/plainform).
 
 > **Not for the open internet.** This app has **no login**. Anyone who can reach it can read and change every `*.plainform.yaml` file in the folder you give it. Run it only on a private network such as a tailnet or your home LAN. If you ever need to reach it from the internet, put a login in front of it first (a reverse proxy with authentication, or a VPN) and do not rely on the app alone.
