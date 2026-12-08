@@ -1,7 +1,9 @@
 # Plainform editor
 
 ---
+
 Created by AI (Claude Sonnet 5.5) for having an editor and renderer for Plainform files
+
 ---
 
 An editor, checker and live preview for **Plainform 1.0**, the YAML form file format. The format and its specification live in their own repository: **plainform** (https://github.com/semper-r/plainform).
