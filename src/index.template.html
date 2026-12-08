@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Plainform editor</title>
+<style>
+:root {
+  --bg: #f7f6f3; --panel: #ffffff; --ink: #1f2328; --muted: #656d76; --line: #d8d6d0;
+  --accent: #2457c5; --accent-ink: #ffffff; --good: #1a7f37; --bad: #c62828; --warn: #9a6700;
+  --code-bg: #fbfaf8; --gutter: #f0eee9; --focus: #2457c5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17181a; --panel: #1f2124; --ink: #e8e6e1; --muted: #9aa0a6; --line: #34373b;
+    --accent: #7aa2f7; --accent-ink: #0f1720; --good: #5fcf80; --bad: #ff8a80; --warn: #e3b341;
+    --code-bg: #1a1c1f; --gutter: #232629; --focus: #7aa2f7;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; display: flex; flex-direction: column; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+header.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+header.bar h1 { font-size: 16px; margin: 0 8px 0 0; letter-spacing: .2px; }
+header.bar .spacer { flex: 1; }
+.tool, select.tool { font: inherit; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); cursor: pointer; }
+.tool:hover { border-color: var(--accent); }
+.status:empty { display: none; }
+.status { font-size: 13px; padding: 3px 10px; border-radius: 999px; border: 1px solid currentColor; }
+.status.good { color: var(--good); } .status.bad { color: var(--bad); }
+main.split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.pane { min-height: 0; display: flex; flex-direction: column; }
+.pane.editor { border-right: 1px solid var(--line); }
+.editor-wrap { position: relative; flex: 1; min-height: 160px; display: flex; background: var(--code-bg); }
+#gutter { width: 3.4em; flex: none; overflow: hidden; background: var(--gutter); color: var(--muted); text-align: right; padding: 12px 8px 12px 0; font: 13px/20px ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; user-select: none; }
+#gutter div { height: 20px; padding-right: 2px; }
+#gutter .has-error { color: var(--accent-ink); background: var(--bad); border-radius: 0 3px 3px 0; }
+#gutter .has-warning { color: var(--accent-ink); background: var(--warn); border-radius: 0 3px 3px 0; }
+#editor { flex: 1; min-width: 0; border: 0; resize: none; padding: 12px; background: transparent; color: var(--ink); font: 13px/20px ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; white-space: pre; overflow: auto; tab-size: 2; }
+#editor:focus-visible { outline-offset: -2px; }
+#issues { max-height: 32%; overflow: auto; border-top: 1px solid var(--line); background: var(--panel); }
+#issues ul { list-style: none; margin: 0; padding: 0; }
+#issues li button { all: unset; display: block; width: 100%; box-sizing: border-box; padding: 6px 14px; cursor: pointer; border-bottom: 1px solid var(--line); font-size: 13px; }
+#issues li button:hover, #issues li button:focus-visible { background: var(--gutter); }
+#issues .kind { font-weight: 600; margin-right: 8px; }
+#issues li.error .kind { color: var(--bad); } #issues li.warning .kind { color: var(--warn); }
+#issues .where { color: var(--muted); margin-right: 8px; }
+.issues-ok.problem { color: var(--bad); }
+.issues-ok { margin: 0; padding: 8px 14px; color: var(--good); font-size: 13px; }
+.pane.preview { overflow: auto; padding: 18px 22px 40px; }
+.preview-head { width: 100%; max-width: 640px; margin: 0 auto 12px; }
+.preview-head .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+.preview-head h2 { margin: 2px 0 0; font-size: 15px; font-weight: 600; }
+#preview-note { width: 100%; max-width: 640px; margin: 0 auto 10px; padding: 6px 10px; border-left: 3px solid var(--warn); background: var(--panel); font-size: 13px; }
+#form, #results { width: 100%; max-width: 640px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 22px 22px; }
+#form.stale { opacity: .55; }
+.muted { color: var(--muted); }
+
+/* the form itself */
+.pf-section { padding: 6px 0; }
+.pf-section + .pf-section { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 14px; }
+.pf-markdown :is(h1,h2,h3,h4) { margin: .9em 0 .25em; line-height: 1.25; }
+.pf-markdown h1 { font-size: 1.6em; } .pf-markdown h2 { font-size: 1.35em; } .pf-markdown h3 { font-size: 1.1em; } .pf-markdown h4 { font-size: 1em; }
+.pf-markdown p { margin: .35em 0; }
+.pf-markdown table { border-collapse: collapse; } .pf-markdown th, .pf-markdown td { border: 1px solid var(--line); padding: 3px 8px; }
+.pf-markdown code { background: var(--code-bg); padding: 1px 4px; border-radius: 4px; }
+.pf-control { margin: 4px 0 12px; }
+.pf-control input[type=text], .pf-control input[type=number], .pf-control input[type=date], .pf-control select, .pf-control textarea {
+  width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+.pf-control input[type=date] { width: auto; min-width: 12em; }
+.pf-control textarea { resize: vertical; }
+.pf-options { display: flex; flex-direction: column; gap: 6px; }
+.pf-option { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.pf-option input { margin-top: 5px; }
+.pf-other { margin: 0 0 4px 26px; width: calc(100% - 26px) !important; }
+.pf-slider-row { display: flex; align-items: center; gap: 12px; }
+.pf-slider-row input { flex: 1; }
+.pf-slider-end { font-size: 13px; color: var(--muted); max-width: 8em; }
+.pf-slider-value { display: inline-block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+input.pf-unset { opacity: .5; }
+.pf-files { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+.pf-error { margin: 4px 0 0; color: var(--bad); font-size: 13px; }
+.pf-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+.pf-btn { font: inherit; padding: 8px 18px; border-radius: 6px; border: 1px solid var(--line); cursor: pointer; background: var(--panel); color: var(--ink); }
+.pf-btn.pf-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+
+/* recorded values */
+#results h2 { margin: 14px 0 4px; font-size: 18px; } #results h3 { margin: 18px 0 6px; font-size: 14px; }
+.results-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.results-table th, .results-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; word-break: break-word; }
+.results-table td.key { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--muted); white-space: nowrap; }
+.results-table td.empty { color: var(--muted); font-style: italic; }
+pre.csv { background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px; overflow: auto; font-size: 12.5px; }
+
+
+/* standalone or served */
+body.pending .server-only, body.pending .standalone-only { display: none !important; }
+body.standalone .server-only { display: none !important; }
+body.server .standalone-only { display: none !important; }
+.tool.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.tool:disabled { opacity: .5; cursor: default; }
+.tool:disabled:hover { border-color: var(--line); }
+.tool[aria-pressed="true"] { background: var(--gutter); border-color: var(--accent); }
+.tool.small { padding: 2px 8px; font-size: 13px; }
+.filepath { font: 13px ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--muted); max-width: 32ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+.filestate { font-size: 13px; color: var(--muted); }
+.filestate.unsaved { color: var(--warn); font-weight: 600; } .filestate.saved { color: var(--good); } .filestate.problem { color: var(--bad); }
+.conflict { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: var(--panel); border-bottom: 2px solid var(--warn); font-size: 13px; }
+.conflict[hidden] { display: none; }
+body.server main.split { grid-template-columns: 260px minmax(0, 1fr) minmax(0, 1fr); }
+body.server.sidebar-closed main.split { grid-template-columns: 0 minmax(0, 1fr) minmax(0, 1fr); }
+.pane.sidebar { background: var(--panel); border-right: 1px solid var(--line); overflow: hidden; min-width: 0; }
+body.sidebar-closed .pane.sidebar { visibility: hidden; border-right: 0; }
+.sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.root-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree { flex: 1; overflow: auto; padding: 6px 4px 20px; }
+.tree ul { list-style: none; margin: 0; padding: 0; }
+.tree ul.tree-children { padding-left: 14px; }
+.tree button { all: unset; box-sizing: border-box; display: flex; align-items: baseline; gap: 6px; width: 100%; padding: 3px 8px; border-radius: 5px; cursor: pointer; font-size: 14px; line-height: 1.4; }
+.tree button:hover { background: var(--gutter); }
+.tree button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.tree .twisty { width: 1em; color: var(--muted); flex: none; }
+.tree .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree .tree-file { padding-left: calc(8px + 1em + 6px); }
+.tree .ext { color: var(--muted); font-size: 11px; flex: none; }
+.tree button.selected { background: var(--accent); color: var(--accent-ink); }
+.tree button.selected .ext { color: inherit; opacity: .8; }
+.tree .tree-note { padding: 3px 8px 3px calc(8px + 1em + 6px); color: var(--muted); font-size: 13px; }
+.tree .tree-note.error { color: var(--bad); }
+#editor[readonly] { background: var(--gutter); cursor: default; }
+@media (max-width: 1100px) {
+  body.server main.split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); position: relative; }
+  body.server.sidebar-closed main.split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .pane.sidebar { position: absolute; z-index: 5; top: 0; bottom: 0; left: 0; width: min(300px, 85vw); box-shadow: 4px 0 16px rgba(0,0,0,.25); }
+}
+
+@media (max-width: 900px) {
+  main.split, body.server main.split, body.server.sidebar-closed main.split { grid-template-columns: 1fr; grid-template-rows: minmax(260px, 45%) 1fr; overflow: auto; }
+  .pane.editor { border-right: 0; border-bottom: 1px solid var(--line); }
+}
+</style>
+</head>
+<body class="pending">
+<header class="bar">
+  <button id="files-toggle" class="tool server-only" type="button" aria-controls="sidebar" aria-expanded="true">Files</button>
+  <h1>Plainform editor</h1>
+  <select id="examples" class="tool standalone-only" aria-label="Load an example"><option value="">Load an example…</option></select>
+  <label class="tool standalone-only" for="open">Open file…</label>
+  <input id="open" type="file" accept=".yaml,.yml,.txt" hidden>
+  <span id="filepath" class="filepath server-only" title=""></span>
+  <button id="edit" class="tool server-only" type="button" aria-pressed="false" disabled>Edit</button>
+  <button id="save" class="tool server-only primary" type="button" disabled>Save</button>
+  <button id="download" class="tool" type="button" title="Download a copy to this computer">Download</button>
+  <button id="restart" class="tool" type="button">Restart preview</button>
+  <span id="filestate" class="filestate server-only" role="status" aria-live="polite"></span>
+  <span class="spacer"></span>
+  <span id="status" class="status good" role="status" aria-live="polite">Valid</span>
+</header>
+<main class="split">
+  <nav id="sidebar" class="pane sidebar server-only" aria-label="Files">
+    <div class="sidebar-head"><span id="root-name" class="root-name"></span><button id="tree-refresh" class="tool small" type="button" title="Reload the list of files" aria-label="Reload the list of files">&#8635;</button></div>
+    <div id="tree" class="tree"></div>
+  </nav>
+  <section class="pane editor" aria-label="Plainform file">
+    <div id="conflict" class="conflict" role="alert" hidden>
+      <span>This file was changed on the server after you opened it.</span>
+      <button id="conflict-reload" class="tool small" type="button">Load the server's version</button>
+      <button id="conflict-overwrite" class="tool small" type="button">Overwrite it with mine</button>
+      <button id="conflict-dismiss" class="tool small" type="button">Keep editing</button>
+    </div>
+    <div class="editor-wrap">
+      <div id="gutter" aria-hidden="true"></div>
+      <textarea id="editor" spellcheck="false" wrap="off" aria-label="Plainform file text" title="Press Escape, then Tab, to leave the editor"></textarea>
+    </div>
+    <div id="issues" aria-label="Problems found in the file"></div>
+  </section>
+  <section class="pane preview" aria-label="Form preview">
+    <div class="preview-head"><div class="label">Preview</div><h2 id="preview-title">Form</h2></div>
+    <p id="preview-note" hidden></p>
+    <div id="form"></div>
+    <div id="results" hidden></div>
+  </section>
+</main>
+<script>/*__BUNDLE__*/</script>
+</body>
+</html>
