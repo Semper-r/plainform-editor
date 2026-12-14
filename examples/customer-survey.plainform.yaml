@@ -1,0 +1,81 @@
+plainform: 1.0
+
+form:
+  id: customer_survey
+  title: Customer survey
+
+  page:
+    - page_id: main
+
+      section:
+        - section_id: intro
+
+          component:
+            - type: markdown
+              text: |
+                ## Customer survey
+                Thanks for taking a minute to answer a few questions.
+
+        - section_id: about_you
+
+          component:
+            - type: markdown
+              text: |
+                ### Question 1
+                What's your age range?
+
+            - type: radio
+              id: age_range
+              options:
+                - 18-40
+                - 41-60
+                - 61+
+              validation:
+                required: true
+
+      action:
+        label: Next
+        go_to:
+          - when: age_range = "61+"
+            page_id: seniors
+          - page_id: general
+
+    - page_id: seniors
+
+      section:
+        - section_id: seniors_questions
+
+          component:
+            - type: markdown
+              text: |
+                ### Anything we could do to make things easier for you?
+
+            - type: long_text
+              id: seniors_feedback
+
+      action:
+        label: Send
+        go_to:
+          - submit: true
+
+    - page_id: general
+
+      section:
+        - section_id: general_questions
+
+          component:
+            - type: markdown
+              text: |
+                ### How likely are you to recommend us?
+
+            - type: slider
+              id: recommend
+              from: 0
+              to: 10
+              from_label: Not likely
+              to_label: Very likely
+              validation:
+                required: true
+
+      action:
+        label: Send

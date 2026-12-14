@@ -1,0 +1,32 @@
+# WARNING: this app has no login. Use it only on a private network (for example a tailnet).
+# Never publish its port to the internet.
+#
+# Copy this to docker-compose.yml, change the two marked lines, then:  docker compose up -d --build
+services:
+  plainform:
+    build: .
+    container_name: plainform
+    restart: unless-stopped
+
+    # CHANGE: the user id and group id that own your forms folder (run `id` on the server).
+    # The container must be able to read AND write it, or Save will fail.
+    user: "1000:1000"
+
+    # Reachable only from the server itself. Share it on your tailnet with Tailscale instead of
+    # opening the port to the network (see README). To use the server's tailnet address directly,
+    # write it here instead, for example "100.101.102.103:8080:8080".
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    volumes:
+      # CHANGE: the folder to browse. Use the same folder NextExplorer shows.
+      - /path/to/your/files:/data
+
+    environment:
+      # Set to "1" to browse and preview only: every Save is refused.
+      PLAINFORM_READONLY: "0"
+
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true

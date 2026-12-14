@@ -1,0 +1,196 @@
+plainform: 1.0
+
+form:
+  id: event_signup
+  title: Event sign-up
+
+  page:
+    - page_id: about_you
+
+      section:
+        - section_id: welcome
+
+          component:
+            - type: markdown
+              text: |
+                ## Event sign-up
+                Thanks for joining us. This takes about two minutes.
+
+        - section_id: contact
+
+          component:
+            - type: markdown
+              text: |
+                ### Your name
+
+            - type: short_text
+              id: full_name
+              placeholder: Jane Doe
+              validation:
+                required: true
+                max_length: 80
+
+            - type: markdown
+              text: |
+                ### Your email
+
+            - type: short_text
+              id: email
+              placeholder: name@example.com
+              validation:
+                required: true
+                format: email
+                error_message: Please enter a valid email address.
+
+            - type: markdown
+              text: |
+                ### Country
+
+            - type: dropdown
+              id: country
+              placeholder: Select your country
+              options:
+                - Switzerland
+                - Spain
+                - label: Somewhere else
+                  other: true
+              validation:
+                required: true
+
+      action:
+        label: Next
+
+    - page_id: the_event
+
+      section:
+        - section_id: attendance
+
+          component:
+            - type: markdown
+              text: |
+                ### How many people are coming?
+
+            - type: number
+              id: guests
+              placeholder: Including you
+              validation:
+                required: true
+                min: 1
+                max: 20
+                integer: true
+
+            - type: markdown
+              text: |
+                ### When do you arrive?
+
+            - type: date
+              id: arrival
+              validation:
+                required: true
+                min: today
+                max: 2027-06-30
+
+            - type: markdown
+              text: |
+                ### Your age range
+
+            - type: radio
+              id: age_range
+              options:
+                - 18-40
+                - 41-60
+                - 61+
+              validation:
+                required: true
+
+        - section_id: preferences
+
+          component:
+            - type: markdown
+              text: |
+                ### What interests you?
+
+            - type: checkboxes
+              id: interests
+              options:
+                - Music
+                - Sport
+                - Travel
+              validation:
+                min_selected: 1
+                max_selected: 2
+                error_message: Pick one or two interests.
+
+            - type: markdown
+              text: |
+                ### How was your last event?
+
+            - type: radio
+              id: last_event
+              options:
+                - label: Great
+                  value: 1
+                - label: Okay
+                  value: 0.5
+                - label: Not good
+                  value: 0
+
+            - type: markdown
+              text: |
+                ### How excited are you?
+
+            - type: slider
+              id: excitement
+              from: 1
+              to: 10
+              from_label: Not at all
+              to_label: Very
+              validation:
+                required: true
+
+            - type: markdown
+              text: |
+                ### Upload your ticket (optional)
+
+            - type: file
+              id: ticket
+              validation:
+                accept: pdf
+                max_size: 5MB
+                max_files: 1
+
+      action:
+        label: Next
+        go_to:
+          - when: guests > 5
+            page_id: group_details
+          - submit: true
+
+    - page_id: group_details
+
+      section:
+        - section_id: group
+
+          component:
+            - type: markdown
+              text: |
+                ### Anything we should know about your group?
+
+            - type: long_text
+              id: group_notes
+              placeholder: Dietary needs, accessibility, seating
+
+            - type: markdown
+              text: |
+                ### May we contact you about this event?
+
+            - type: radio
+              id: consent
+              options:
+                - Agree
+                - Disagree
+              validation:
+                required: true
+
+      action:
+        label: Send
